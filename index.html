@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>RK KNIT FAB — Free Table Scanner</title>
+<!-- Theme -->
+<style>
+:root{
+  --bg:#0a0f18; --card:#101828; --glass:rgba(255,255,255,.06);
+  --text:#eaf1ff; --muted:#9bb0d4; --line:rgba(255,255,255,.12);
+  --accent:#35d7ff; --accent2:#00ffd5; --ok:#77ff8a; --bad:#ff6b81;
+}
+body.light{
+  --bg:#f6f8fc; --card:#ffffff; --glass:rgba(0,0,0,.05);
+  --text:#0b1422; --muted:#5d6c8a; --line:rgba(0,0,0,.12);
+  --accent:#0ea5ff; --accent2:#2ce6c9; --ok:#0fbf60; --bad:#d64a62;
+}
+*{box-sizing:border-box} html,body{height:100%}
+body{
+  margin:0; background:
+    radial-gradient(1200px 600px at 80% -10%,rgba(53,215,255,.1),transparent 60%),
+    radial-gradient(800px 500px at -10% 0,rgba(0,255,213,.08),transparent 50%),
+    var(--bg);
+  color:var(--text); font-family:Inter,system-ui,Segoe UI,Roboto,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.hidden{display:none}
+
+.brand{position:sticky;top:0;z-index:30;backdrop-filter:blur(14px);
+  background:linear-gradient(180deg,rgba(0,0,0,.28),rgba(0,0,0,.02));
+  border-bottom:1px solid var(--line)}
+body.light .brand{background:linear-gradient(180deg,rgba(255,255,255,.85),transparent)}
+.brand-inner{max-width:1200px;margin:auto;padding:14px 18px;display:flex;gap:12px;align-items:center}
+.dot{width:10px;height:10px;border-radius:999px;background:var(--accent2);
+  box-shadow:0 0 18px var(--accent2),0 0 34px var(--accent2)}
+.title{font-weight:900;letter-spacing:.3px}
+.theme{margin-left:auto;border:1px solid var(--line);background:var(--glass);padding:8px 12px;border-radius:12px;cursor:pointer}
+
+.container{max-width:1200px;margin:auto;padding:18px}
+.grid{display:grid;gap:14px}
+.grid-2{grid-template-columns:1fr 1fr}
+.grid-3{grid-template-columns:repeat(3,1fr)}
+@media(max-width:900px){.grid-2,.grid-3{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 24px 60px rgba(0,0,0,.22);animation:fadeUp .35s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+label{display:block;font-size:12px;color:var(--muted);margin:0 0 6px}
+input[type=file],select,button{font:inherit}
+.btn{border:none;border-radius:12px;padding:12px 16px;font-weight:800;cursor:pointer;letter-spacing:.2px}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#001419}
+.btn-ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+input,select{padding:10px 12px;border:1px solid var(--line);background:transparent;color:var(--text);border-radius:12px;outline:none}
+input:focus,select:focus{box-shadow:0 0 0 3px rgba(53,215,255,.25);border-color:var(--accent)}
+
+.preview{display:grid;gap:12px;grid-template-columns:1fr 1fr}
+@media(max-width:900px){.preview{grid-template-columns:1fr}}
+.canvas-wrap{position:relative;background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:8px}
+canvas{max-width:100%;width:100%;height:auto;display:block;border-radius:12px}
+.badge{position:absolute;left:12px;top:12px;background:rgba(0,0,0,.4);border:1px solid var(--line);padding:4px 8px;border-radius:999px;font-size:12px}
+body.light .badge{background:rgba(255,255,255,.6)}
+.progress{height:8px;background:var(--glass);border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.progress > div{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .3s ease}
+
+.tablewrap{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:10px;border-bottom:1px solid var(--line)}
+th{font-size:12px;color:var(--muted);position:sticky;top:0;background:linear-gradient(180deg,rgba(255,255,255,.06),transparent)}
+tbody tr:hover td{background:linear-gradient(90deg,rgba(53,215,255,.08),transparent)}
+td[contenteditable=\"true\"]{outline:0;background:transparent}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.mono{font-family:ui-monospace,monospace}
+</style>
+</head>
+<body>
+  <div class="brand">
+    <div class="brand-inner">
+      <span class="dot"></span>
+      <div class="title">RK KNIT FAB — Free Table Scanner</div>
+      <button id="theme" class="theme">🌗 Theme</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- Controls -->
+    <div class="grid grid-3">
+      <div class="card">
+        <label>📷 Take Photo (Camera)</label>
+        <input id="camera" type="file" accept="image/*" capture="environment">
+        <div style="height:8px"></div>
+        <label>🖼️ Or Upload</label>
+        <input id="file" type="file" accept="image/*">
+        <div style="height:8px"></div>
+        <div class="row">
+          <button id="btnScan" class="btn btn-primary">Scan & Enhance</button>
+          <button id="btnDetect" class="btn btn-ghost">Detect Table</button>
+          <button id="btnOCR" class="btn btn-ghost">Run OCR</button>
+        </div>
+        <div class="progress" style="margin-top:10px"><div id="bar"></div></div>
+        <div id="status" class="mono" style="margin-top:8px;color:var(--muted);font-size:12px"></div>
+      </div>
+
+      <div class="card">
+        <label>⚙️ Options</label>
+        <div class="row">
+          <select id="lang">
+            <option value="eng" selected>English (eng)</option>
+            <option value="osd">Detect Orientation (osd)</option>
+            <option value="hin">Hindi (hin)</option>
+          </select>
+          <select id="bin">
+            <option value="adaptive" selected>Adaptive Threshold</option>
+            <option value="otsu">OTSU Threshold</option>
+          </select>
+          <select id="quality">
+            <option value="med" selected>Quality: Medium</option>
+            <option value="high">Quality: High</option>
+            <option value="low">Quality: Low</option>
+          </select>
+        </div>
+        <div style="height:8px"></div>
+        <div class="row">
+          <button id="btnCopy" class="btn btn-primary">Copy to Clipboard (CSV)</button>
+          <button id="btnCSV" class="btn btn-ghost">Download CSV</button>
+          <button id="btnClear" class="btn btn-ghost">Clear</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <label>✨ Tips</label>
+        <ul style="margin:6px 0 0 18px;color:var(--muted);line-height:1.5">
+          <li>Flat surface, good light, no glare.</li>
+          <li>Hold phone top-down, keep borders visible.</li>
+          <li>Printed tables = best accuracy.</li>
+          <li>Handwriting: numbers work better.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Preview -->
+    <div class="preview" style="margin-top:14px">
+      <div class="card canvas-wrap">
+        <span class="badge">Input</span>
+        <canvas id="cIn"></canvas>
+      </div>
+      <div class="card canvas-wrap">
+        <span class="badge">Scanned</span>
+        <canvas id="cScan"></canvas>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="card" style="margin-top:14px">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <div style="font-weight:800">Detected Table</div>
+        <div class="row">
+          <button id="btnGuess" class="btn btn-ghost">Guess Table (Fallback)</button>
+          <button id="btnMakeEditable" class="btn btn-ghost">Make Editable</button>
+        </div>
+      </div>
+      <div class="tablewrap" style="margin-top:10px">
+        <table id="tbl"><thead></thead><tbody></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- OpenCV + Tesseract (CDN) -->
+  <script src="https://docs.opencv.org/4.x/opencv.js" async></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+<script>
+/* ====== UI helpers ====== */
+const $ = id => document.getElementById(id);
+const setStatus = (msg)=> $('status').textContent = msg || '';
+const setBar = (p)=> $('bar').style.width = (Math.max(0, Math.min(1, p))*100)+'%';
+$('theme').onclick = ()=> document.body.classList.toggle('light');
+
+/* ====== Canvas helpers ====== */
+function drawToCanvas(img, canvas, maxW=1500){
+  const ctx = canvas.getContext('2d');
+  const ratio = img.width > maxW ? maxW/img.width : 1;
+  canvas.width = Math.round(img.width*ratio);
+  canvas.height= Math.round(img.height*ratio);
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(img,0,0,canvas.width,canvas.height);
+}
+function dataURLToImage(dataURL){
+  return new Promise(res=>{
+    const img = new Image();
+    img.onload = ()=> res(img);
+    img.src = dataURL;
+  });
+}
+function fileToDataURL(file){
+  return new Promise((res,rej)=>{
+    const fr = new FileReader();
+    fr.onload = ()=> res(fr.result);
+    fr.onerror = rej;
+    fr.readAsDataURL(file);
+  });
+}
+
+/* ====== OpenCV pipeline ====== */
+function ensureOpenCV(){ // wait for cv to be ready
+  return new Promise((res,rej)=>{
+    const check = () => (typeof cv !== 'undefined' && cv.Mat) ? res() : setTimeout(check, 60);
+    check();
+  });
+}
+
+async function scanEnhance(canvasIn, canvasOut, {mode='adaptive'}={}){
+  await ensureOpenCV();
+  const src = cv.imread(canvasIn);
+  let dst = new cv.Mat();
+
+  // 1) grayscale
+  cv.cvtColor(src, dst, cv.COLOR_RGBA2GRAY, 0);
+
+  // 2) denoise
+  cv.medianBlur(dst, dst, 3);
+
+  // 3) adaptive/otsu binarize
+  if(mode==='otsu'){
+    cv.threshold(dst, dst, 0, 255, cv.THRESH_BINARY+cv.THRESH_OTSU);
+  } else {
+    cv.adaptiveThreshold(dst,dst,255,cv.ADAPTIVE_THRESH_GAUSSIAN_C,cv.THRESH_BINARY,25,15);
+  }
+
+  // 4) contrast stretch (optional) – simulate
+  // (already decent after adaptive; skipping heavy ops for speed)
+
+  cv.imshow(canvasOut, dst);
+  src.delete(); dst.delete();
+}
+
+async function detectGridAndCells(canvas, quality='med'){
+  await ensureOpenCV();
+  const src = cv.imread(canvas);
+  let gray=new cv.Mat(), bin=new cv.Mat(), inv=new cv.Mat();
+
+  cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY, 0);
+  cv.adaptiveThreshold(gray, bin, 255, cv.ADAPTIVE_THRESH_MEAN_C, cv.THRESH_BINARY, 25, 15);
+  cv.bitwise_not(bin, inv);
+
+  // Morphological line detection
+  const scale = (quality==='high'? 40 : quality==='low'? 15 : 25);
+  let horKernel = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(Math.floor(src.cols/scale),1));
+  let verKernel = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(1,Math.floor(src.rows/scale)));
+
+  let horiz = new cv.Mat(), vert = new cv.Mat();
+  cv.erode(inv, horiz, horKernel); cv.dilate(horiz, horiz, horKernel);
+  cv.erode(inv, vert, verKernel);  cv.dilate(vert,  vert, verKernel);
+
+  let grid = new cv.Mat();
+  cv.addWeighted(horiz, 0.5, vert, 0.5, 0.0, grid);
+  cv.threshold(grid, grid, 128, 255, cv.THRESH_BINARY);
+
+  // Find contours (cells)
+  let contours = new cv.MatVector(), hierarchy = new cv.Mat();
+  cv.findContours(grid, contours, hierarchy, cv.RETR_TREE, cv.CHAIN_APPROX_SIMPLE);
+
+  // Filter reasonable rectangles
+  const cells=[];
+  for(let i=0;i<contours.size();i++){
+    const cnt = contours.get(i);
+    const rect = cv.boundingRect(cnt);
+    if(rect.width<20 || rect.height<20) continue;
+    // ignore huge outer contours
+    if(rect.width>src.cols*0.98 && rect.height>src.rows*0.98) continue;
+    cells.push(rect);
+  }
+  // Sort top->bottom then left->right
+  cells.sort((a,b)=>(a.y===b.y? a.x-b.x : a.y-b.y));
+
+  // Group into rows by y proximity
+  const rows=[]; let current=[];
+  const yTol = 10;
+  for(let i=0;i<cells.length;i++){
+    if(i===0){ current=[cells[i]]; continue; }
+    const prev = cells[i-1];
+    if(Math.abs(cells[i].y - prev.y) <= yTol) current.push(cells[i]);
+    else { rows.push(current); current=[cells[i]]; }
+  }
+  if(current.length) rows.push(current);
+
+  // Normalize each row cells order
+  rows.forEach(r => r.sort((a,b)=>a.x-b.x));
+
+  // Extract cell crops as data for OCR
+  const ctx = canvas.getContext('2d');
+  const cellImages = rows.map(r=> r.map(rect=>{
+    const data = ctx.getImageData(rect.x, rect.y, rect.width, rect.height);
+    // Convert to dataURL
+    const tmp = document.createElement('canvas');
+    tmp.width = rect.width; tmp.height = rect.height;
+    tmp.getContext('2d').putImageData(data,0,0);
+    return tmp.toDataURL('image/png');
+  }));
+
+  // cleanup
+  [src,gray,bin,inv,horiz,vert,grid,contours,hierarchy,horKernel,verKernel].forEach(m=>m.delete?.());
+
+  return cellImages; // 2D array: rows x cols of dataURL
+}
+
+/* ====== OCR ====== */
+async function ocrDataURL(dataURL, lang='eng'){
+  const { createWorker } = Tesseract;
+  const worker = await Tesseract.createWorker(lang, 1, {
+    logger: m => { if(m.status==='recognizing text') setBar(m.progress); }
+  });
+  const res = await worker.recognize(dataURL);
+  await worker.terminate();
+  return (res.data.text||'').replace(/\s+/g,' ').trim();
+}
+
+/* ====== Table build ====== */
+function renderTable(matrix){
+  const tbl = $('tbl');
+  const thead = tbl.querySelector('thead'); const tbody = tbl.querySelector('tbody');
+  thead.innerHTML = ''; tbody.innerHTML='';
+  if(!matrix || !matrix.length) return;
+
+  const cols = Math.max(...matrix.map(r=>r.length));
+  const head = document.createElement('tr');
+  for(let c=0;c<cols;c++){
+    const th=document.createElement('th'); th.textContent='Col '+(c+1); head.appendChild(th);
+  }
+  thead.appendChild(head);
+
+  matrix.forEach(r=>{
+    const tr=document.createElement('tr');
+    for(let c=0;c<cols;c++){
+      const td=document.createElement('td'); td.textContent=r[c]||''; tr.appendChild(td);
+    }
+    tbody.appendChild(tr);
+  });
+}
+function makeEditable(on=true){
+  document.querySelectorAll('#tbl tbody td').forEach(td=> td.contentEditable = on?'true':'false');
+}
+function toCSV(){
+  const rows=[...document.querySelectorAll('#tbl tr')];
+  return rows.map(r=>[...r.children].map(td=>{
+    const s=(td.textContent||'').replace(/\"/g,'\"\"');
+    return /[\",\n]/.test(s) ? `"${s}"` : s;
+  }).join(',')).join('\n');
+}
+
+/* ====== App flow ====== */
+let lastImageDataURL = null;
+
+async function handleFile(file){
+  const durl = await fileToDataURL(file);
+  lastImageDataURL = durl;
+  const img = await dataURLToImage(durl);
+  drawToCanvas(img, $('cIn'));
+  setStatus('Loaded image. Click “Scan & Enhance”.');
+}
+$('camera').addEventListener('change', e=> e.target.files[0] && handleFile(e.target.files[0]));
+$('file').addEventListener('change',   e=> e.target.files[0] && handleFile(e.target.files[0]));
+
+$('btnScan').onclick = async ()=>{
+  if(!lastImageDataURL) return alert('Upload or capture an image first.');
+  setStatus('Scanning…'); setBar(0.1);
+  const img = await dataURLToImage(lastImageDataURL);
+  drawToCanvas(img, $('cIn')); // ensure proper size
+  await scanEnhance($('cIn'), $('cScan'), {mode: $('bin').value});
+  setBar(1); setTimeout(()=>setBar(0), 400);
+  setStatus('Scanned & enhanced. Now “Detect Table” or run “OCR”.');
+};
+
+$('btnDetect').onclick = async ()=>{
+  if($('cScan').width===0) return alert('Please run “Scan & Enhance” first.');
+  setStatus('Detecting table grid…'); setBar(0.15);
+  const quality = $('quality').value;
+  const cellImgs = await detectGridAndCells($('cScan'), quality);
+  setBar(0.35);
+  if(!cellImgs.length){ setStatus('No grid found. Try “Guess Table (Fallback)”.'); return; }
+
+  const lang = $('lang').value || 'eng';
+  const rows = [];
+  for(let r=0;r<cellImgs.length;r++){
+    const row=[];
+    for(let c=0;c<cellImgs[r].length;c++){
+      setStatus(`OCR row ${r+1}/${cellImgs.length}, col ${c+1}/${cellImgs[r].length}…`);
+      const text = await ocrDataURL(cellImgs[r][c], lang);
+      row.push(text);
+    }
+    rows.push(row);
+  }
+  renderTable(rows);
+  setStatus('Table detected ✅ You can make it editable and export.');
+};
+
+$('btnOCR').onclick = async ()=>{
+  if($('cScan').width===0 && !lastImageDataURL) return alert('Please load image.');
+  setStatus('OCR full page…'); setBar(0.2);
+  const lang = $('lang').value || 'eng';
+  const durl = $('cScan').width ? $('cScan').toDataURL('image/png') : lastImageDataURL;
+  const text = await ocrDataURL(durl, lang);
+  setBar(1); setTimeout(()=>setBar(0), 400);
+  // Fallback: try to guess rows/cols by line breaks + multi-spaces
+  const rows = text.split(/\n+/).map(line=>{
+    const cols = line.split(/\s{2,}|\t/g).map(s=>s.trim()).filter(x=>x!=='' || line.trim()==='');
+    return cols.length? cols : [line.trim()];
+  }).filter(r=>r.some(x=>x!==''));
+  renderTable(rows);
+  setStatus('OCR complete. Used fallback split. You can edit & export.');
+};
+
+$('btnGuess').onclick = ()=>{
+  // Try guessing from scanned canvas directly with low-res OCR for speed
+  $('btnOCR').click();
+};
+$('btnMakeEditable').onclick = ()=> makeEditable(true);
+
+$('btnCopy').onclick = async ()=>{
+  const csv = toCSV();
+  await navigator.clipboard.writeText(csv);
+  alert('Copied CSV to clipboard. Paste into Google Sheets!');
+};
+$('btnCSV').onclick = ()=>{
+  const csv = toCSV();
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'scan.csv';
+  a.click();
+};
+$('btnClear').onclick = ()=>{
+  ['cIn','cScan'].forEach(id=>{ const c=$(id); c.width=0; c.height=0; });
+  $('tbl').querySelector('thead').innerHTML=''; $('tbl').querySelector('tbody').innerHTML='';
+  setStatus('Cleared.');
+  setBar(0);
+};
+</script>
+</body>
+</html>
